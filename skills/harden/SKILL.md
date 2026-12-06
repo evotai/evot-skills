@@ -55,9 +55,11 @@ use the defaults below, not that the user forgot to supply a subject.
      explain that blocker; do not claim the tree is clean without checking.
 - `/harden changes`: the current git changes, including staged, unstaged, and
   non-ignored untracked files. Infer the strategy behind them and harden that.
-- `/harden <target>`: whatever is named: a strategy in words, a design doc, a
-  file, a directory, or a module layout. The explicit target always wins over
-  the defaults; the conversation and the diff are context.
+- `/harden <target>`: whatever is named: a PR, branch, commit range, strategy in
+  words, design doc, file, directory, or module layout. The explicit target
+  always wins over the defaults; the conversation and the diff are context. A
+  PR, branch, commit range, or git diff is reviewed as a diff subject and must
+  include a merge verdict and merge-blocker checklist.
 
 Name the selected subject at the start of the report. When a default supplies a
 subject, proceed with the read-only review rather than offering a menu or asking
@@ -137,18 +139,20 @@ Keep it converging:
   it now, after merge, or not at all. A guard-test failure introduced by the
   diff is instead a P1 loophole, even if no optional move is worth proposing.
 
-## Merge verdict for a diff
+## Merge verdict for a diff, PR, or branch
 
-Choose exactly one status for the reviewed snapshot. Lead with it and the reason:
+Choose exactly one status for the reviewed snapshot (working-tree diff, PR,
+branch, or commit range). Lead with it and the reason:
 
 - **Not mergeable**: an unresolved P0/P1 blocker or a confirmed failure of an
-  applicable merge requirement. Name what blocks merge and what must change.
-  A proposed fix does not change the verdict.
+  applicable merge requirement. Name what blocks merge (both blocking defects
+  and any failed or missing required checks) and what must change. A proposed
+  fix does not change the verdict.
 - **Merge readiness unverified**: no confirmed blocker, but evidence needed
   for a merge decision is missing (for example, part of the diff is unavailable
-  or a required check has no result). Name the missing evidence and the smallest
-  check that would resolve it. Do not invent a defect or treat an unrun check
-  as failed.
+  or a required check/CI gate has no passing result). Name the missing evidence
+  and the smallest check that would resolve it. Do not invent a defect or treat
+  an unrun check as failed.
 - **Mergeable**: sufficient evidence for the reviewed scope, no unresolved
   blockers, and applicable required checks are satisfied. P2 findings and
   optional work do not block merge. Never say "mergeable if the proposed fixes
@@ -171,12 +175,13 @@ do not switch to English because this skill is written in English. Keep code,
 paths, and identifiers as they are.
 
 Write for a reader who did not watch the review. In this order, and without
-decoding, they must learn: can it merge, what is wrong and how bad each problem
-is, and exactly what to change. Aim for one page by keeping each item short,
-not by dropping findings. Report all qualifying defects, even after a blocker.
-Translate headings, verdicts, labels, and recommended actions into the user's
-language; keep code, paths, commands, and priority tags unchanged. Use readable
-numbered labels ("Loophole 1", not "L1") consistently.
+decoding, they must learn: can it merge, exactly what must be resolved to merge
+(blocking fixes and required verification gates), what is wrong and how bad each
+problem is, and the supporting evidence and details. Aim for one page by keeping
+each item short, not by dropping findings. Report all qualifying defects, even
+after a blocker. Translate headings, verdicts, labels, and recommended actions
+into the user's language; keep code, paths, commands, and priority tags
+unchanged. Use readable numbered labels ("Loophole 1", not "L1") consistently.
 
 Recommend; do not ask. Every finding, ablation, and structural proposal gets
 exactly one recommended action and a one-clause reason. Never leave an item
@@ -207,19 +212,37 @@ reader does not need to know the scale:
 
 Report sections, in this order. Drop an empty optional section; never pad.
 
-1. **Verdict** (required). Line 1: the status, the blocking labels, and what
-   must change to merge, e.g. "Not mergeable — fix Loophole 1 first; then it
-   can merge." For "Mergeable", say nothing blocks. For "Unverified", name the
-   missing evidence and the check that resolves it. Line 2: subject, passes,
-   and evidence actually gathered (what ran and its result). Add "Structure:
-   checked, no change" when structure was checked and nothing is proposed. For
-   a non-diff subject, say whether the approach can proceed as is, can proceed
-   after the listed changes, or should be redesigned.
-2. **Findings** (required; write "None" if nothing qualifies). A table,
-   highest priority first: `# | Priority | Problem | Recommendation`. Problem
-   is one plain sentence about what the user or caller sees go wrong, not code
-   mechanics. Recommendation is one action from the list above.
-3. **Details**: one block per finding, in table order, with the same label:
+1. **Verdict** (required). Line 1: bold status (**Mergeable**, **Not
+   mergeable**, or **Merge readiness unverified**), followed by a concise reason
+   that accounts for both blocking defects and any failed or missing required
+   checks (only say "after that it can merge" when no required checks remain
+   unverified). Line 2: subject (diff/PR/branch snapshot), passes, blocker and
+   non-blocker counts (`Blocking: P0 x / P1 y`, plus `Missing gates: z` when
+   applicable, `Non-blocking: P2 w`), evidence actually gathered (what was read,
+   what actually ran and its result), and `Structure: checked, no change` when
+   structure was checked and nothing is proposed. For a non-diff subject, say
+   whether the approach can proceed as is, can proceed after the listed changes,
+   or should be redesigned.
+2. **Required to merge** (required for a diff, PR, or branch; placed immediately
+   under Verdict so the reader sees merge blockers before details). A numbered
+   checklist of only what prevents merging right now, in the order to do them:
+   - Each `Fix before merge` finding (every unresolved P0/P1): label, priority,
+     location, the smallest change in a few words, and `verify:`. Do not repeat
+     evidence.
+   - Each missing required check, skipped test coverage, or failing required CI
+     gate (labeled `Gate`): what must be run or turn green and what it must
+     establish.
+   If nothing blocks merge, write "None; can merge as is." End with one compact
+   line naming non-blocking items recommended for after merge or optional work
+   (P2, A/S labels), if any; omit that line if there are none.
+3. **Findings** (required; write "None" if nothing qualifies). A table of code
+   defects, highest priority first: `# | Priority | Problem | Recommendation`.
+   `Priority` includes its merge meaning (`P0 · blocks merge`, `P1 · blocks
+   merge`, `P2 · does not block`). `Problem` is one plain sentence about what
+   the user or caller sees go wrong, not code mechanics. `Recommendation` is one
+   action from the list above. Do not put missing checks or pre-existing issues
+   in this table.
+4. **Details**: one block per finding, in table order, with the same label:
    - Heading: label, priority with meaning, and the one-sentence problem.
    - Location: for a diff, the smallest causal change in the reviewed hunk,
      `path:line` or, only when needed, `path:start-end`. Use new-side
@@ -236,37 +259,38 @@ Report sections, in this order. Drop an empty optional section; never pad.
      "Accept, no fix", why accepting is safe instead.
    - Verify: the check and its expected result.
 
-4. **Simplifications** (optional): each A item (at most one S item) states what
+5. **Simplifications** (optional): each A item (at most one S item) states what
    it removes, why behavior is preserved, and its recommendation with reason.
    An S item also gives the concrete harm, target path, files and imports
    moved, and contract impact.
-5. **Pre-existing issues** (optional): problems found in unchanged code that
+6. **Pre-existing issues** (optional): problems found in unchanged code that
    the change neither introduced nor worsened. One line each with a
-   recommendation; they never count toward the verdict.
-6. **Before merge** (required for a diff): a numbered checklist of only the
-   "Fix before merge" items and missing required checks, in the order to do
-   them. One line each: label, the change in a few words, and `verify:`. Do not
-   repeat evidence. For a missing gate without a defect, name what it must
-   establish. If nothing is required, write "None; can merge as is." End with
-   one line naming the labels recommended for after merge, if any.
+   recommendation; they never count toward the verdict or `Required to merge`.
 
 Rules that keep the report honest:
 
 - A finding is confirmed only by evidence; confirmed does not mean fixed.
-  Every unresolved P0/P1 stays in the table and blocks the verdict until
-  verified fixed or explicitly accepted by the user. Keep unsupported
-  suspicions out; put required but missing verification in the verdict and the
-  checklist.
+  Every unresolved P0/P1 stays in `Required to merge` and `Findings` and blocks
+  the verdict until verified fixed or explicitly accepted by the user. Keep
+  unsupported suspicions out; put required but missing verification in the
+  verdict and `Required to merge`.
 - Diff findings must be introduced or worsened by the change. If an unrelated
-  failure blocks a required merge check, report it as a check blocker in the
-  verdict and checklist. Successful tests are evidence, not findings.
+  failure blocks a required merge check, report it as a `Gate` blocker in the
+  verdict and `Required to merge`, not as a diff finding. Successful tests are
+  evidence, not findings.
 - Add an "Accepted risks" line only for a risk the user actually accepted,
   naming who accepted it and why.
 
 ~~~markdown
 ## Verdict
-Not mergeable — fix Loophole 1 first; after that it can merge.
-Subject: <reviewed diff or snapshot> · <N> passes · evidence: <paths read; checks run and results>
+**Not mergeable** — 1 blocking P1 defect and 1 unverified required check must be resolved before merge.
+Subject: <reviewed diff, PR, or snapshot> · <N> passes · Blocking: P0 0 / P1 1 · Missing gates: 1 · Non-blocking: P2 1 · Evidence: <paths read; checks run and results> · Structure: checked, no change
+
+## Required to merge (proposed; not applied)
+1. **Loophole 1 [P1]** `path:line` — <change in a few words> · verify: <check and expected result>
+2. **Gate** — <missing required check or failing CI job to run/green> · verify: <passing result>
+
+Does not block merge (after merge / optional): Loophole 2 [P2], A1.
 
 ## Findings
 | # | Priority | Problem | Recommendation |
@@ -285,10 +309,6 @@ Subject: <reviewed diff or snapshot> · <N> passes · evidence: <paths read; che
 
 ## Simplifications
 - A1 <part to remove> → <simpler alternative>. Preserves <behavior> because <reason>. Recommend: Do after merge, <reason>.
-
-## Before merge (proposed; not applied)
-1. Loophole 1 — <change in a few words> · verify: <check and expected result>
-After merge: Loophole 2 (optional), A1.
 ~~~
 
 Include a tree only when it helps explain proposed file or structural changes;
@@ -297,11 +317,12 @@ entry with its finding label or A/S ID. A tree does not authorize any file
 operation.
 
 Choose the report form from the selected subject, not the invocation spelling.
-A bare `/harden` that falls back to git uses the diff report, not "Final plan".
-For a selected plan, strategy, or design, use the same Verdict, Findings, and
-Details sections; read "blocks merge" as "blocks proceeding" and "Fix before
-merge" as "Fix in the plan". The last section, replacing "Before merge", is
-"Final plan (proposed; not executed)": self-contained and ready to execute,
+A bare `/harden` that falls back to git, or `/harden` targeting a PR, branch, or
+commit range, uses the diff report, not "Final plan". For a selected plan,
+strategy, or design, use the same Verdict, Findings, Details, and optional
+Simplifications sections; read "blocks merge" as "blocks proceeding" and "Fix
+before merge" as "Fix in the plan". Omit "Required to merge" and end instead
+with "Final plan (proposed; not executed)": self-contained and ready to execute,
 written as if the original never existed, not as a diff of it. This also
 applies when local git changes provide supporting context. Include a tree if
 the proposed plan creates or changes files, followed by numbered steps mapped
@@ -310,7 +331,8 @@ Briefly explain why each recommended change is needed and end with a `verify:`
 step and expected result. Present this plan in the response; do not execute it.
 
 If the user explicitly authorized implementation and an edit was actually made,
-report it before the final section under "Applied fixes" with its finding label,
-actual edit, and verification result. Do not call recommendations applied or
-mark a finding resolved on the strength of an edit alone.
+report it right after "Required to merge" (or before "Final plan" for a plan
+subject) under "Applied fixes" with its finding label, actual edit, and
+verification result. Do not call recommendations applied or mark a finding
+resolved on the strength of an edit alone.
 In a normal read-only run there is no "Applied fixes" section.
