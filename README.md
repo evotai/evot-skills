@@ -24,6 +24,7 @@ Installed copies live in `~/.evotai/skills/`. Updates overwrite local edits.
 | [`humanizer`](skills/humanizer/SKILL.md) | Rewrite AI-sounding prose without changing its meaning | None |
 | `lark` | Work with Feishu messages, docs, and calendars | `lark-cli` |
 | `opencli` | Use structured site adapters and workflows needing existing Chrome login state | Automatically installs/updates the CLI via existing npm; browser-backed commands also need Chrome and the OpenCLI extension |
+| `sandbox` | Create, manage, and run commands on personal bendbox sandboxes (SSH, ports, internal network, built-in S3) | `evot` sandbox login |
 | `tla-model` | Model concurrent or distributed logic in TLA+, check it exhaustively with TLC, and map counterexamples back to code | `python3`, Java 11+; exact TLC jar archived with the skill and installed offline on request |
 
 ### Harden

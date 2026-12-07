@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "summary": "Create and run commands on personal bendbox sandboxes",
+  "example": "sandbox: Create a small sandbox and run cargo test there"
+}
